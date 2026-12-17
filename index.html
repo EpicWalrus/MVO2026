@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MVO-potentialekort 2026</title>
+<meta name="claude:search" content="Interaktivt kortdashboard over krydsningspunkter symboliseret efter MVO-potentialekortets klasse: egnet, potentielt egnet, ikke egnet og ikke klassificeret. Klik på et punkt for at se dets attributter, søg på CVR-nummer, filtrér på klasse, effektkategori og afgrøde, slå kystvandoplande til og fra og klik på et opland for at se dets navn. Minder om en web-GIS-viewer med lagliste og pop-up.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#16191c);--panel:light-dark(#d5dbe0,#22272c);--ink:light-dark(#0d0f11,#eef1f3);--mute:light-dark(#4a535b,#a3adb5);--line:light-dark(#b9c2ca,#353c43);--sea:light-dark(#e4eaef,#101316);--land:light-dark(#ffffff,#262c31);--land2:light-dark(#f3f5f7,#1d2125);--coast:light-dark(#b3bcc4,#3d454d);--lake:light-dark(#dfe6ec,#14181b);--opl:light-dark(#3f5f7a,#8fb0cc);--lbl:light-dark(#5b6670,#9aa5ae);--halo:light-dark(rgba(255,255,255,.85),rgba(22,25,28,.85));--acc:#e8251a;
+--egnet:#1e9e46;--pot:#f08a00;--ikke:#d7261e;--ukl:#2a6fd6}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,system-ui,sans-serif;font-weight:700;line-height:1.05;margin:0}
+.wrap{max-width:1400px;margin:0 auto;padding:0 20px}
+.num{font-variant-numeric:tabular-nums}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--panel);padding:16px 0 14px}
+.top h1{font-size:clamp(24px,3vw,34px)}
+.top p{margin:6px 0 0;color:var(--mute);max-width:70ch}
+</style>
+<header class="top">
+ <div class="wrap">
+  <h1>MVO-potentialekort 2026</h1>
+  <p>Krydsningspunkter farvet efter MVO-potentialekortets klasse. Klik på et punkt i kortet for at se dets attributter.</p>
+ </div>
+</header>
+
+<style>
+.main{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:0;border-bottom:2px solid var(--line)}
+@media(max-width:860px){.main{grid-template-columns:minmax(0,1fr)}}
+.mapbox{position:relative;height:min(78vh,760px);min-height:420px;background:var(--sea);overflow:hidden}
+#map{display:block;width:100%;height:100%;cursor:grab;touch-action:none}
+#map.drag{cursor:grabbing}
+.load{position:absolute;inset:0;display:grid;place-items:center;font-size:15px;color:var(--mute);pointer-events:none}
+.zoomctl{position:absolute;left:12px;top:12px;display:flex;flex-direction:column;gap:2px}
+.zoomctl button{width:44px;height:44px;border:1px solid var(--line);background:var(--bg);font-size:22px;line-height:1;cursor:pointer}
+.zoomctl button:hover{background:var(--panel)}
+.pop{position:absolute;z-index:5;width:min(360px,calc(100% - 24px));max-height:min(420px,calc(100% - 24px));display:none;flex-direction:column;background:var(--bg);border:1px solid var(--line);box-shadow:0 8px 28px rgba(0,0,0,.25)}
+.pop.on{display:flex}
+.pop header{display:flex;align-items:center;gap:8px;padding:10px 8px 10px 14px;border-bottom:1px solid var(--line)}
+.pop header h3{font-size:17px;flex:1}
+.pop header i{width:12px;height:12px;border-radius:50%;flex:none}
+.pop .x{width:36px;height:36px;border:0;background:none;font-size:22px;cursor:pointer;color:var(--mute)}
+.pop .body{overflow:auto;padding:4px 14px 10px}
+.pop .ortho{display:block;padding:10px 14px;border-top:1px solid var(--line);font-size:14px;font-weight:600;color:var(--ink)}
+.pop table{border-collapse:collapse;width:100%;font-size:13px}
+.pop td{padding:4px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.pop td:first-child{color:var(--mute);padding-right:10px;width:48%}
+.pop td:last-child{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pop tr.hl td{font-weight:600;color:var(--ink)}
+.scale{position:absolute;left:12px;bottom:10px;font-size:12px;color:var(--mute)}
+.scale div{height:6px;border:2px solid var(--mute);border-top:0}
+.side{padding:16px 18px;border-left:2px solid var(--line);display:flex;flex-direction:column;gap:18px}
+@media(max-width:860px){.side{border-left:0;border-top:2px solid var(--line)}}
+.side h2{font-size:15px;margin-bottom:8px}
+.leg label{display:flex;align-items:center;gap:10px;min-height:40px;cursor:pointer;font-size:15px}
+.leg input{width:18px;height:18px;accent-color:var(--ink)}
+.leg i{width:14px;height:14px;border-radius:50%;flex:none;border:1px solid rgba(0,0,0,.25)}
+.leg span{flex:1}
+.leg em{font-style:normal;color:var(--mute);font-size:13px}
+.side select{width:100%;min-height:44px;font-size:16px;padding:6px 10px;border:1px solid var(--line);background:var(--bg)}
+.side .lbl{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px}
+.reset{min-height:44px;border:1px solid var(--line);background:var(--bg);cursor:pointer;padding:0 14px}
+.reset:hover{background:var(--panel)}
+.find{display:flex;gap:6px}
+.find input{flex:1;min-height:44px;font-size:16px;padding:6px 10px;border:1px solid var(--line);background:var(--bg)}
+.find button{min-height:44px;border:1px solid var(--line);background:var(--ink);color:var(--bg);padding:0 14px;cursor:pointer}
+.msg{font-size:13px;color:var(--mute);min-height:1.2em;margin-top:4px}
+</style>
+<section class="main">
+ <div class="mapbox" id="mapbox">
+  <canvas id="map" aria-label="Kort over krydsningspunkter"></canvas>
+  <div class="load" id="load">Henter punkter …</div>
+  <div class="zoomctl"><button id="zin" aria-label="Zoom ind">+</button><button id="zout" aria-label="Zoom ud">−</button><button id="zhome" aria-label="Vis hele området" style="font-size:16px">⌂</button></div>
+  <div class="scale" id="scale"></div>
+  <div class="pop" id="pop" role="dialog" aria-label="Punktets attributter">
+   <header><i id="popdot"></i><h3 id="poptitle">Punkt</h3><button class="x" id="popx" aria-label="Luk">×</button></header>
+   <div class="body"><table><tbody id="poptb"></tbody></table></div>
+   <a class="ortho" id="ortho" href="#" target="_blank" rel="noopener">Se luftfoto af stedet ↗</a>
+  </div>
+ </div>
+ <aside class="side">
+  <div>
+   <h2>MVO-potentialekort 2026 (klasse)</h2>
+   <div class="leg" id="leg"></div>
+  </div>
+  <div class="leg"><label><input type="checkbox" id="opl" checked><i style="background:transparent;border:2px solid var(--opl);border-radius:2px"></i><span>Kystvandoplande</span></label><label><input type="checkbox" id="names" checked><span>Vis stednavne</span></label></div>
+  <div>
+   <h2>Filtre</h2>
+   <label class="lbl" for="fEff">Effektkategori</label>
+   <select id="fEff"></select>
+   <label class="lbl" for="fAfg">Afgrødenavn 2026</label>
+   <select id="fAfg"></select>
+   <label class="lbl" for="fType">MVO-potentialekort 2026 (type)</label>
+   <select id="fType"></select>
+   <div style="margin-top:12px"><button class="reset" id="reset">Nulstil filtre</button></div>
+  </div>
+  <div>
+   <h2>Find CVR-nummer</h2>
+   <form class="find" id="find"><input id="q" inputmode="numeric" autocomplete="off" placeholder="CVR-nummer" aria-label="Søg efter CVR-nummer"><button>Find</button></form>
+   <div class="msg" id="findmsg"></div>
+   <button class="reset" id="clr" hidden>Ryd søgning</button>
+  </div>
+ </aside>
+</section>
+
+<style>
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:28px;padding:28px 0 40px}
+.card h2{font-size:20px;margin-bottom:4px}
+.card p{margin:0 0 12px;font-size:14px;color:var(--mute)}
+.bars{display:grid;gap:6px}
+.bar{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) 5.5em;gap:10px;align-items:center;font-size:14px}
+.bar .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar .track{height:18px;background:var(--panel);display:flex}
+.bar .track div{height:100%}
+.bar .v{text-align:right;font-variant-numeric:tabular-nums}
+.stk{display:flex;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin-bottom:10px}
+.stk i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}
+.wide{grid-template-columns:minmax(0,1fr) 5em;row-gap:2px}.wide .t{grid-column:1/-1;white-space:normal;font-size:13px}
+.note{font-size:13px;color:var(--mute);padding-bottom:28px}
+</style>
+<section class="wrap">
+ <div class="charts">
+  <div class="card" id="c-klasse">
+   <h2>Effekt og arealkrav pr. klasse</h2>
+   <p>Antal punkter, samlet Effekt MVO (kg N) og Arealkrav MVO (ha) i det viste udvalg.</p>
+   <div class="scroll"><table class="cls" id="clsTable"></table></div>
+  </div>
+  <div class="card" id="c-afg">
+   <h2>Største afgrøder</h2>
+   <p>De 10 hyppigste afgrøder i udvalget, opdelt efter klasse.</p>
+   <div class="stk" id="stkLeg"></div>
+   <div class="bars" id="afgBars"></div>
+  </div>
+  <div class="card" id="c-type">
+   <h2>MVO-type</h2>
+   <p>Antal punkter pr. type på potentialekortet.</p>
+   <div class="bars" id="typeBars"></div>
+  </div>
+ </div>
+ <p class="note">Kilde: Master_Crossings_2026_dashboard.gpkg (EPSG:25832). Baggrundskort: Danmarks landflade fra Kystvandoplande.gpkg, nabolande og søer fra Natural Earth 1:10m, stednavne fra GeoNames. Punkter uden klasse (NULL) vises sammen med «Ikke klassificeret».</p>
+</section>
+<style>
+.cls{border-collapse:collapse;width:100%;font-size:14px}
+.cls th,.cls td{padding:8px 4px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cls th:first-child,.cls td:first-child{text-align:left;white-space:normal}
+.cls th{font-size:13px;color:var(--mute);font-weight:500}
+.cls td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px}
+.cls tfoot td{font-weight:600;border-bottom:0}
+</style>
+
+<script src="d3.min.js"></script>
+<script>
+{
+const KL='MVO-potentialekort 2026 (klasse)';
+const HIDE=new Set(['Parent','Mark_id','Niveau_1','Niveau_2','Niveau_3','Niveau_4','Niveau_5','Niveau_6']);
+const CLASSES=[
+ {k:'Egnet',c:'--egnet'},
+ {k:'Potentielt egnet',c:'--pot'},
+ {k:'Ikke egnet',c:'--ikke'},
+ {k:'Ikke klassificeret',c:'--ukl',lbl:'Ikke klassificeret / ingen værdi'}
+];
+const probe=document.createElement('i');probe.style.display='none';document.body.appendChild(probe);
+const cache={};let cacheKey='';
+const css=n=>{const key=(document.documentElement.dataset.theme||'')+matchMedia('(prefers-color-scheme: dark)').matches;
+ if(key!==cacheKey){cacheKey=key;for(const k in cache)delete cache[k]}
+ if(!cache[n]){probe.style.color=`var(${n})`;cache[n]=getComputedStyle(probe).color}return cache[n]};
+const fmt=(v,d=0)=>v==null||v===''?'—':Number(v).toLocaleString('da-DK',{maximumFractionDigits:d,minimumFractionDigits:0});
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const $=id=>document.getElementById(id);
+const cv=$('map'),ctx=cv.getContext('2d'),box=$('mapbox');
+let D=null,N=0,X,Y,CLS,land=[],kom=[],qt=null,base={places:[],lakes:[]};
+let tr=d3.zoomIdentity,B0={s:1,tx:0,ty:0},W=0,H=0,dpr=1;
+let sel=-1,selOp=-1,anc=null,opl=[],oplP=[],oplAll=null;
+const vis=[true,true,true,true];
+let fEff=-1,fAfg=-1,fType=-1,shown=null;
+
+// accessors
+function val(k,i){
+ if(k==='Fuld_id'){const a=[];for(let n=1;n<=6;n++){const v=D.data['Niveau_'+n].n[i];a.push(v?v:'NULL')}return a.join('-')}
+ const c=D.data[k];if(!c)return null;
+ if(c.n)return c.n[i];if(c.s)return c.s[i];const j=c.i[i];return j<0?null:c.d[j];
+}
+
+async function getJSON(url,onProg){
+ const r=await fetch(url);if(!r.ok)throw new Error(url+' '+r.status);
+ const rd=r.body.getReader();const parts=[];let got=0;
+ for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;onProg&&onProg(got)}
+ const all=new Uint8Array(got);let o=0;for(const p of parts){all.set(p,o);o+=p.length}
+ return JSON.parse(new TextDecoder().decode(all));
+}
+
+function fit(){
+ const r=box.getBoundingClientRect();W=r.width;H=r.height;dpr=window.devicePixelRatio||1;
+ cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);
+ if(!D)return;
+ const [x0,x1]=d3.extent(X),[y0,y1]=d3.extent(Y);
+ const s=Math.min((W-40)/(x1-x0),(H-40)/(y1-y0));
+ B0={s,tx:(W-(x1-x0)*s)/2-x0*s,ty:(H-(y1-y0)*s)/2+y1*s};
+}
+// projected -> screen
+const sx=x=>tr.k*(x*B0.s+B0.tx)+tr.x;
+const sy=y=>tr.k*(-y*B0.s+B0.ty)+tr.y;
+const ix=px=>(((px-tr.x)/tr.k)-B0.tx)/B0.s;
+const iy=py=>-((((py-tr.y)/tr.k)-B0.ty)/B0.s);
+
+function passes(i){
+ if(!vis[CLS[i]])return false;
+ if(fEff>=0&&D.data['Effektkategori'].i[i]!==fEff)return false;
+ if(fAfg>=0&&D.data['Afgrødenavn 2026'].i[i]!==fAfg)return false;
+ if(fType>=0&&D.data['MVO-potentialekort 2026 (type)'].i[i]!==fType)return false;
+ return true;
+}
+// pass filter ignoring class visibility (for legend counts)
+function passesNoCls(i){
+ if(fEff>=0&&D.data['Effektkategori'].i[i]!==fEff)return false;
+ if(fAfg>=0&&D.data['Afgrødenavn 2026'].i[i]!==fAfg)return false;
+ if(fType>=0&&D.data['MVO-potentialekort 2026 (type)'].i[i]!==fType)return false;
+ return true;
+}
+
+function draw(){
+ ctx.setTransform(dpr,0,0,dpr,0,0);
+ ctx.fillStyle=css('--sea');ctx.fillRect(0,0,W,H);
+ if(!D)return;
+ // land
+ for(const f of land){
+  ctx.beginPath();
+  for(const ring of f.r){ring.forEach((p,j)=>{const a=sx(p[0]),b=sy(p[1]);j?ctx.lineTo(a,b):ctx.moveTo(a,b)});ctx.closePath()}
+  ctx.fillStyle=f.dk?css('--land'):css('--land2');ctx.fill('evenodd');
+  ctx.strokeStyle=css('--coast');ctx.lineWidth=.8;ctx.stroke();
+ }
+ // lakes
+ ctx.beginPath();
+ for(const poly of base.lakes)for(const ring of poly){ring.forEach((p,j)=>{const a=sx(p[0]),b=sy(p[1]);j?ctx.lineTo(a,b):ctx.moveTo(a,b)});ctx.closePath()}
+ ctx.fillStyle=css('--lake');ctx.fill('evenodd');
+ // kystvandoplande (drawn in data coords)
+ const toData=()=>ctx.setTransform(dpr*tr.k*B0.s,0,0,-dpr*tr.k*B0.s,dpr*(tr.k*B0.tx+tr.x),dpr*(tr.k*B0.ty+tr.y));
+ const px1=1/(tr.k*B0.s);
+ if(oplAll&&$('opl').checked){
+  toData();
+  if(selOp>=0){ctx.fillStyle=css('--opl');ctx.globalAlpha=.12;ctx.fill(oplP[selOp],'evenodd');ctx.globalAlpha=1}
+  ctx.strokeStyle=css('--opl');ctx.globalAlpha=.75;ctx.lineWidth=1.1*px1;ctx.stroke(oplAll);ctx.globalAlpha=1;
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+ }
+ // points
+ const r=Math.max(1.3,Math.min(7,1.1*Math.sqrt(tr.k)+0.4));
+ const xmin=ix(-r),xmax=ix(W+r),ymax=iy(-r),ymin=iy(H+r);
+ const order=[3,2,1,0];
+ const paths=order.map(()=>new Path2D());
+ for(let i=0;i<N;i++){
+  const x=X[i],y=Y[i];if(x<xmin||x>xmax||y<ymin||y>ymax)continue;
+  if(!shown[i])continue;
+  const p=paths[order.indexOf(CLS[i])];const a=sx(x),b=sy(y);
+  p.moveTo(a+r,b);p.arc(a,b,r,0,6.2832);
+ }
+ order.forEach((c,j)=>{ctx.fillStyle=css(CLASSES[c].c);ctx.fill(paths[j])});
+ if(r>=3){ctx.strokeStyle='rgba(0,0,0,.35)';ctx.lineWidth=.6;paths.forEach(p=>ctx.stroke(p))}
+ if(hl.length){ctx.lineWidth=2.5;ctx.strokeStyle=css('--ink');ctx.beginPath();for(const i of hl){const a=sx(X[i]),b=sy(Y[i]);ctx.moveTo(a+r+4,b);ctx.arc(a,b,r+4,0,6.2832)}ctx.stroke()}
+ if(selOp>=0&&$('opl').checked){toData();ctx.strokeStyle=css('--ink');ctx.lineWidth=2.5*px1;ctx.stroke(oplP[selOp]);ctx.setTransform(dpr,0,0,dpr,0,0)}
+ if($('names').checked)labels();
+ if(anc)placePop();
+ if(sel>=0){
+  const a=sx(X[sel]),b=sy(Y[sel]);
+  ctx.beginPath();ctx.arc(a,b,r+5,0,6.2832);ctx.lineWidth=3;ctx.strokeStyle=css('--ink');ctx.stroke();
+  ctx.beginPath();ctx.arc(a,b,r+2,0,6.2832);ctx.lineWidth=1.5;ctx.strokeStyle=css('--bg');ctx.stroke();
+ }
+ drawScale();
+}
+let raf=0;const req=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw()})};
+
+const TH=[0,1.6,4,9,18,45,90];
+function labels(){
+ const boxes=[];let n=0;
+ ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';
+ const ink=css('--lbl'),halo=css('--halo');
+ for(const p of base.places){
+  const t=p[3];if(tr.k<TH[t])break;
+  const a=sx(p[0]),b=sy(p[1]);if(a<-80||a>W+80||b<-20||b>H+20)continue;
+  const fs=t===0?14:t===1?12.5:11.5;
+  ctx.font=`${t<=1?600:500} ${fs}px Inter,system-ui,sans-serif`;
+  const w=ctx.measureText(p[2]).width/2+3,h=fs/2+2;
+  if(boxes.some(q=>a-w<q[2]&&a+w>q[0]&&b-h<q[3]&&b+h>q[1]))continue;
+  boxes.push([a-w,b-h,a+w,b+h]);
+  ctx.strokeStyle=halo;ctx.lineWidth=3.5;ctx.strokeText(p[2],a,b);
+  ctx.fillStyle=ink;ctx.fillText(p[2],a,b);
+  if(++n>140)break;
+ }
+}
+function drawScale(){
+ const m=(W*0.18)/(B0.s*tr.k);const p=10**Math.floor(Math.log10(m));const n=[5,2,1].map(f=>f*p).find(v=>v<=m)||p;
+ const px=n*B0.s*tr.k;
+ $('scale').innerHTML=`<div style="width:${px}px"></div>${n>=1000?fmt(n/1000)+' km':fmt(n)+' m'}`;
+}
+
+// zoom
+const zoom=d3.zoom().scaleExtent([.6,400]).on('zoom',e=>{tr=e.transform;req()})
+ .on('start',()=>cv.classList.add('drag')).on('end',()=>cv.classList.remove('drag'));
+const S=d3.select(cv).call(zoom).on('dblclick.zoom',null);
+$('zin').onclick=()=>S.transition().duration(250).call(zoom.scaleBy,2);
+$('zout').onclick=()=>S.transition().duration(250).call(zoom.scaleBy,.5);
+$('zhome').onclick=()=>S.transition().duration(350).call(zoom.transform,d3.zoomIdentity);
+
+// click → nearest point
+let down=null;
+cv.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY]});
+cv.addEventListener('click',e=>{
+ if(!D||!qt)return;
+ if(down&&Math.hypot(e.clientX-down[0],e.clientY-down[1])>5)return;
+ const rc=cv.getBoundingClientRect();const px=e.clientX-rc.left,py=e.clientY-rc.top;
+ const rad=Math.max(8,1.1*Math.sqrt(tr.k)+6)/(B0.s*tr.k);
+ const i=qt.find(ix(px),iy(py),rad);
+ if(i!=null){select(i);return}
+ const dx=ix(px),dy=iy(py);
+ if($('opl').checked){
+  ctx.setTransform(1,0,0,1,0,0);
+  for(let j=0;j<opl.length;j++){const b=opl[j].b;if(dx<b[0]||dx>b[2]||dy<b[1]||dy>b[3])continue;
+   if(ctx.isPointInPath(oplP[j],dx,dy,'evenodd')){selectOp(j,dx,dy);return}}
+ }
+ closePop();
+});
+
+function rebuildIndex(){
+ const ids=[];for(let i=0;i<N;i++)if(shown[i])ids.push(i);
+ qt=d3.quadtree().x(i=>X[i]).y(i=>Y[i]).addAll(ids);
+}
+
+// UTM zone 32 (ETRS89) -> lat/lon
+function utm2ll(E,Nn){
+ const a=6378137,f=1/298.257222101,k0=.9996,e2=f*(2-f),ep=e2/(1-e2),x=E-500000,m=Nn/k0;
+ const mu=m/(a*(1-e2/4-3*e2*e2/64-5*e2**3/256)),e1=(1-Math.sqrt(1-e2))/(1+Math.sqrt(1-e2));
+ const p=mu+(3*e1/2-27*e1**3/32)*Math.sin(2*mu)+(21*e1*e1/16-55*e1**4/32)*Math.sin(4*mu)+(151*e1**3/96)*Math.sin(6*mu);
+ const C=ep*Math.cos(p)**2,T=Math.tan(p)**2,Nr=a/Math.sqrt(1-e2*Math.sin(p)**2),Rr=a*(1-e2)/(1-e2*Math.sin(p)**2)**1.5,Dd=x/(Nr*k0);
+ const lat=p-(Nr*Math.tan(p)/Rr)*(Dd*Dd/2-(5+3*T+10*C-4*C*C-9*ep)*Dd**4/24+(61+90*T+298*C+45*T*T-252*ep-3*C*C)*Dd**6/720);
+ const lon=(Dd-(1+2*T+C)*Dd**3/6+(5-2*C+28*T-3*C*C+8*ep+24*T*T)*Dd**5/120)/Math.cos(p);
+ return [lat*180/Math.PI,9+lon*180/Math.PI];
+}
+// popup
+function select(i){
+ sel=i;selOp=-1;anc=[X[i],Y[i]];$('popdot').style.border='0';
+ const kraw=val(KL,i);const c=CLS[i];
+ $('popdot').style.background=css(CLASSES[c].c);
+ $('poptitle').textContent=(kraw??'Ikke klassificeret (ingen værdi)')+' · fid '+val('fid',i);
+ const rows=[];
+ for(const k of D.order){
+  if(HIDE.has(k))continue;
+  let v=val(k,i);
+  if(k===KL&&v==null)v='Ingen værdi (vises som Ikke klassificeret)';
+  const isNum=typeof v==='number';
+  const out=v==null||v===''?'—':isNum&&!/(_id|^Id$|^fid$|Niveau|Parent|Afgrødekode)/.test(k)?fmt(v,2):String(v);
+  rows.push(`<tr${k===KL?' class="hl"':''}><td>${esc(k)}</td><td>${esc(out)}</td></tr>`);
+ }
+ rows.push(`<tr><td>Koordinat (EPSG:25832)</td><td>${esc(X[i]+', '+Y[i])}</td></tr>`);
+ $('poptb').innerHTML=rows.join('');
+ setOrtho(X[i],Y[i]);
+ $('pop').classList.add('on');$('pop').querySelector('.body').scrollTop=0;
+ req();
+}
+function setOrtho(x,y){const [la,lo]=utm2ll(x,y);$('ortho').href=`https://www.google.com/maps/@?api=1&map_action=map&center=${la.toFixed(6)},${lo.toFixed(6)}&zoom=18&basemap=satellite`}
+function selectOp(j,x,y){
+ sel=-1;selOp=j;anc=[x,y];
+ $('popdot').style.background='transparent';$('popdot').style.border='2px solid '+css('--opl');
+ $('poptitle').textContent='Kystvandopland';
+ $('poptb').innerHTML=`<tr class="hl"><td>Oplandsnavn</td><td>${esc(opl[j].n??'—')}</td></tr>`;
+ setOrtho(x,y);
+ $('pop').classList.add('on');$('pop').querySelector('.body').scrollTop=0;
+ req();
+}
+function placePop(){
+ const p=$('pop');if(!p.classList.contains('on')||!anc)return;
+ const a=sx(anc[0]),b=sy(anc[1]);const w=p.offsetWidth,h=p.offsetHeight;
+ let l=a+16,t=b-h/2;
+ if(l+w>W-12)l=a-16-w;
+ if(l<12)l=Math.max(12,(W-w)/2);
+ t=Math.max(12,Math.min(H-h-12,t));
+ if(W<520){l=12;t=H-h-12}
+ p.style.left=l+'px';p.style.top=t+'px';
+}
+function closePop(){sel=-1;selOp=-1;anc=null;$('pop').classList.remove('on');req()}
+$('popx').onclick=closePop;
+addEventListener('keydown',e=>{if(e.key==='Escape')closePop()});
+
+// filters
+function opts(el,col,label){
+ const c=D.data[col];const cnt=new Array(c.d.length).fill(0);for(const j of c.i)if(j>=0)cnt[j]++;
+ const order=c.d.map((d,j)=>j).sort((a,b)=>col==='Afgrødenavn 2026'?cnt[b]-cnt[a]:c.d[a].localeCompare(c.d[b],'da'));
+ el.innerHTML=`<option value="-1">${label}</option>`+order.map(j=>`<option value="${j}">${esc(c.d[j])} (${fmt(cnt[j])})</option>`).join('');
+}
+function apply(){
+ shown=new Uint8Array(N);for(let i=0;i<N;i++)shown[i]=passes(i)?1:0;
+ if(sel>=0&&!shown[sel])closePop();
+ rebuildIndex();stats();req();
+}
+
+function legend(counts){
+ $('leg').innerHTML=CLASSES.map((c,j)=>`<label><input type="checkbox" data-c="${j}" ${vis[j]?'checked':''}><i style="background:var(${c.c})"></i><span>${esc(c.lbl||c.k)}</span><em class="num">${fmt(counts[j])}</em></label>`).join('');
+}
+$('leg').addEventListener('change',e=>{const j=+e.target.dataset.c;vis[j]=e.target.checked;apply()});
+
+function stats(){
+ const n=[0,0,0,0],nAll=[0,0,0,0],eff=[0,0,0,0],ar=[0,0,0,0],nullK=[0];
+ const afg=new Map(),typ=new Map();
+ const A=D.data['Afgrødenavn 2026'],T=D.data['MVO-potentialekort 2026 (type)'];
+ const E=D.data['Effekt MVO (kg N)'].n,R=D.data['Arealkrav MVO (ha)'].n,Kc=D.data[KL];
+ for(let i=0;i<N;i++){
+  if(!passesNoCls(i))continue;const c=CLS[i];nAll[c]++;
+  if(!vis[c])continue;
+  n[c]++;eff[c]+=E[i]||0;ar[c]+=R[i]||0;if(Kc.i[i]<0)nullK[0]++;
+  const a=A.i[i]<0?'(ingen)':A.d[A.i[i]];let m=afg.get(a);if(!m){m=[0,0,0,0];afg.set(a,m)}m[c]++;
+  const t=T.i[i]<0?'(ingen værdi)':T.d[T.i[i]];typ.set(t,(typ.get(t)||0)+1);
+ }
+ legend(nAll);
+ const tot=n.reduce((a,b)=>a+b,0);
+ const sE=eff.reduce((a,b)=>a+b,0),sA=ar.reduce((a,b)=>a+b,0);
+ // class table
+ $('clsTable').innerHTML=`<thead><tr><th>Klasse</th><th>Punkter</th><th>Effekt (kg N)</th><th>Areal (ha)</th><th>kg N/ha</th></tr></thead><tbody>`+
+  CLASSES.map((c,j)=>`<tr><td><i style="background:var(${c.c})"></i>${esc(c.k)}</td><td>${fmt(n[j])}</td><td>${fmt(eff[j])}</td><td>${fmt(ar[j],1)}</td><td>${ar[j]?fmt(eff[j]/ar[j]):'—'}</td></tr>`).join('')+
+  `</tbody><tfoot><tr><td>I alt</td><td>${fmt(tot)}</td><td>${fmt(sE)}</td><td>${fmt(sA,1)}</td><td>${sA?fmt(sE/sA):'—'}</td></tr></tfoot>`;
+ // crops stacked
+ $('stkLeg').innerHTML=CLASSES.map(c=>`<span><i style="background:var(${c.c})"></i>${esc(c.k)}</span>`).join('');
+ const top=[...afg].map(([k,m])=>[k,m,m[0]+m[1]+m[2]+m[3]]).sort((a,b)=>b[2]-a[2]).slice(0,10);
+ const mx=top.length?top[0][2]:1;
+ $('afgBars').innerHTML=top.map(([k,m,s])=>`<div class="bar" title="${esc(k)}: ${CLASSES.map((c,j)=>esc(c.k)+' '+fmt(m[j])).join(', ')}"><span class="t">${esc(k)}</span><span class="track">${m.map((v,j)=>`<div style="width:${100*v/mx}%;background:var(${CLASSES[j].c})"></div>`).join('')}</span><span class="v">${fmt(s)}</span></div>`).join('')||'<p>Ingen data</p>';
+ const ty=[...typ].sort((a,b)=>b[1]-a[1]);const mt=ty.length?ty[0][1]:1;
+ $('typeBars').innerHTML=ty.map(([k,v])=>`<div class="bar wide"><span class="t">${esc(k)}</span><span class="track"><div style="width:${100*v/mt}%;background:var(--mute)"></div></span><span class="v">${fmt(v)}</span></div>`).join('')||'<p>Ingen data</p>';
+}
+
+['fEff','fAfg','fType'].forEach(id=>$(id).addEventListener('change',e=>{
+ const v=+e.target.value;if(id==='fEff')fEff=v;else if(id==='fAfg')fAfg=v;else fType=v;apply()}));
+$('names').addEventListener('change',req);
+$('opl').addEventListener('change',()=>{if(!$('opl').checked&&selOp>=0)closePop();req()});
+$('reset').onclick=()=>{fEff=fAfg=fType=-1;vis.fill(true);['fEff','fAfg','fType'].forEach(id=>$(id).value='-1');apply()};
+
+// find CVR
+let hl=[];
+$('find').addEventListener('submit',e=>{
+ e.preventDefault();if(!D)return;const q=$('q').value.replace(/\s|-/g,'');if(!q)return;
+ const C=D.data['CVR-nummer 2026'];const j=C.d.indexOf(q);
+ hl=[];if(j>=0)for(let i=0;i<N;i++)if(C.i[i]===j)hl.push(i);
+ $('clr').hidden=!hl.length;
+ if(!hl.length){$('findmsg').textContent=`Ingen punkter med CVR-nummer ${q}.`;req();return}
+ const hid=hl.filter(i=>!shown[i]).length;
+ $('findmsg').textContent=`${fmt(hl.length)} ${hl.length===1?'punkt':'punkter'} for CVR ${q}`+(hid?` (${fmt(hid)} skjult af filtre)`:'')+'. Klik på et punkt for detaljer.';
+ const x0=d3.min(hl,i=>X[i]),x1=d3.max(hl,i=>X[i]),y0=d3.min(hl,i=>Y[i]),y1=d3.max(hl,i=>Y[i]);
+ const k=Math.min(150,Math.max(1,Math.min((W-120)/((x1-x0)*B0.s||1),(H-120)/((y1-y0)*B0.s||1))));
+ const cx=(x0+x1)/2,cy=(y0+y1)/2;
+ const t=d3.zoomIdentity.translate(W/2-k*(cx*B0.s+B0.tx),H/2-k*(-cy*B0.s+B0.ty)).scale(k);
+ closePop();
+ S.transition().duration(500).call(zoom.transform,t).on('end',()=>{if(hl.length===1)select(hl[0])});
+});
+$('clr').onclick=()=>{hl=[];$('q').value='';$('findmsg').textContent='';$('clr').hidden=true;req()};
+
+const ro=new ResizeObserver(()=>{fit();req()});ro.observe(box);
+const mq=window.matchMedia('(prefers-color-scheme: dark)');mq.addEventListener('change',req);
+new MutationObserver(req).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+
+(async()=>{
+ try{
+  const files=['land','base','opland','points'];let done=0;
+  await Promise.all(files.map(n=>new Promise((ok,no)=>{const el=document.createElement('script');el.src=n+'.js';
+   el.onload=()=>{done++;$('load').textContent=`Henter data … ${done} af ${files.length}`;ok()};el.onerror=()=>no(new Error(n+'.js'));document.body.appendChild(el)})));
+  const {points:pts,land:ld,base:bm,opland:op}=window.__mvo;
+  opl=op;oplAll=new Path2D();
+  oplP=opl.map(f=>{const P=new Path2D();let b=[1e9,1e9,-1e9,-1e9];
+   for(const r of f.r){r.forEach((q,k)=>{k?P.lineTo(q[0],q[1]):P.moveTo(q[0],q[1]);if(q[0]<b[0])b[0]=q[0];if(q[1]<b[1])b[1]=q[1];if(q[0]>b[2])b[2]=q[0];if(q[1]>b[3])b[3]=q[1]});P.closePath()}
+   f.b=b;oplAll.addPath(P);return P});
+  base=bm;
+  D=pts;land=ld;N=D.x.length;X=D.x;Y=D.y;
+  // column order for popup: original order with Fuld_id after Niveau_6
+  D.order=[];for(const a of D.attrs){D.order.push(a);if(a==='Niveau_6')D.order.push('Fuld_id')}
+  const Kc=D.data[KL];const map=Kc.d.map(s=>{const j=CLASSES.findIndex(c=>c.k===s);return j<0?3:j});
+  CLS=new Uint8Array(N);for(let i=0;i<N;i++)CLS[i]=Kc.i[i]<0?3:map[Kc.i[i]];
+  opts($('fEff'),'Effektkategori','Alle effektkategorier');
+  opts($('fAfg'),'Afgrødenavn 2026','Alle afgrøder');
+  opts($('fType'),'MVO-potentialekort 2026 (type)','Alle typer');
+  $('load').remove();
+  fit();apply();
+ }catch(err){$('load').textContent='Kunne ikke hente data: '+err.message}
+})();
+}
+</script>
+</body>
+</html>
