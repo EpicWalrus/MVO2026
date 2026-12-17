@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>MVO-potentialekort 2026</title>
+<title>Potentialekort til placering af minivådområder (Grønne Kryds)</title>
 <meta name="claude:search" content="Interaktivt kortdashboard over krydsningspunkter symboliseret efter MVO-potentialekortets klasse: egnet, potentielt egnet, ikke egnet og ikke klassificeret. Klik på et punkt for at se dets attributter, søg på CVR-nummer, filtrér på klasse, effektkategori og afgrøde, slå kystvandoplande til og fra og klik på et opland for at se dets navn. Minder om en web-GIS-viewer med lagliste og pop-up.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -31,7 +31,7 @@ button,select,input{font:inherit;color:inherit}
 </style>
 <header class="top">
  <div class="wrap">
-  <h1>MVO-potentialekort 2026</h1>
+  <h1>Potentialekort til placering af minivådområder (Grønne Kryds)</h1>
   <p>Krydsningspunkter farvet efter MVO-potentialekortets klasse. Klik på et punkt i kortet for at se dets attributter.</p>
  </div>
 </header>
@@ -131,28 +131,31 @@ button,select,input{font:inherit;color:inherit}
 .note{font-size:13px;color:var(--mute);padding-bottom:28px}
 </style>
 <section class="wrap">
- <div class="charts">
-  <div class="card" id="c-klasse">
-   <h2>Effekt og arealkrav pr. klasse</h2>
-   <p>Antal punkter, samlet Effekt MVO (kg N) og Arealkrav MVO (ha) i det viste udvalg.</p>
-   <div class="scroll"><table class="cls" id="clsTable"></table></div>
+ <div class="opl" id="c-opland">
+  <div class="oplhead">
+   <div><h2>Effekt og arealkrav pr. kystvandopland</h2>
+   <p>Samlet Effekt MVO (kg N) og Arealkrav MVO (ha) for de viste punkter. Følger klasser og filtre ovenfor. Klik på et opland for at se det på kortet.</p></div>
+   <input id="oq" type="search" placeholder="Søg opland" aria-label="Søg kystvandopland">
   </div>
-  <div class="card" id="c-afg">
-   <h2>Største afgrøder</h2>
-   <p>De 10 hyppigste afgrøder i udvalget, opdelt efter klasse.</p>
-   <div class="stk" id="stkLeg"></div>
-   <div class="bars" id="afgBars"></div>
-  </div>
-  <div class="card" id="c-type">
-   <h2>MVO-type</h2>
-   <p>Antal punkter pr. type på potentialekortet.</p>
-   <div class="bars" id="typeBars"></div>
-  </div>
+  <div class="stk" id="stkLeg"></div>
+  <div class="scroll"><table class="cls" id="oplTable"></table></div>
  </div>
- <p class="note">Kilde: Master_Crossings_2026_dashboard.gpkg (EPSG:25832). Baggrundskort: Danmarks landflade fra Kystvandoplande.gpkg, nabolande og søer fra Natural Earth 1:10m, stednavne fra GeoNames. Punkter uden klasse (NULL) vises sammen med «Ikke klassificeret».</p>
+ <p class="note">Kilde: Grønne_Kryds_2026_v1.gpkg (EPSG:25832). Baggrundskort: Danmarks landflade fra Kystvandoplande.gpkg, nabolande og søer fra Natural Earth 1:10m, stednavne fra GeoNames. Punkter uden klasse (NULL) vises sammen med «Ikke klassificeret».</p>
 </section>
 <style>
+.opl{padding:28px 0 20px}
+.oplhead{display:flex;gap:16px;align-items:end;flex-wrap:wrap;justify-content:space-between;margin-bottom:10px}
+.oplhead h2{font-size:22px;margin-bottom:4px}.oplhead p{margin:0;font-size:14px;color:var(--mute);max-width:70ch}
+.oplhead input{min-height:44px;font-size:16px;padding:6px 10px;border:1px solid var(--line);background:var(--bg);width:min(260px,100%)}
 .cls{border-collapse:collapse;width:100%;font-size:14px}
+.cls th button{all:unset;cursor:pointer;color:var(--mute);font-size:13px;font-weight:500}
+.cls th button:focus-visible{outline:3px solid var(--acc)}
+.cls th button[aria-sort]{color:var(--ink);font-weight:600}
+.cls tbody tr{cursor:pointer}.cls tbody tr:hover td{background:var(--panel)}
+.cls td.sb{width:28%;min-width:120px}
+.cls .sbar{display:flex;height:14px;background:var(--panel)}.cls .sbar div{height:100%}
+.cls tfoot td{position:sticky;bottom:0;background:var(--bg)}
+.cls .nr{color:var(--mute);font-size:12px;margin-left:6px}
 .cls th,.cls td{padding:8px 4px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .cls th:first-child,.cls td:first-child{text-align:left;white-space:normal}
 .cls th{font-size:13px;color:var(--mute);font-weight:500}
@@ -189,7 +192,6 @@ let fEff=-1,fAfg=-1,fType=-1,shown=null;
 
 // accessors
 function val(k,i){
- if(k==='Fuld_id'){const a=[];for(let n=1;n<=6;n++){const v=D.data['Niveau_'+n].n[i];a.push(v?v:'NULL')}return a.join('-')}
  const c=D.data[k];if(!c)return null;
  if(c.n)return c.n[i];if(c.s)return c.s[i];const j=c.i[i];return j<0?null:c.d[j];
 }
@@ -352,7 +354,8 @@ function select(i){
  sel=i;selOp=-1;anc=[X[i],Y[i]];$('popdot').style.border='0';
  const kraw=val(KL,i);const c=CLS[i];
  $('popdot').style.background=css(CLASSES[c].c);
- $('poptitle').textContent=(kraw??'Ikke klassificeret (ingen værdi)')+' · fid '+val('fid',i);
+ const cvr=val('CVR-nummer 2026',i);
+ $('poptitle').textContent=(kraw??'Ikke klassificeret (ingen værdi)')+' · '+(cvr?'CVR '+cvr:'uden CVR-nummer');
  const rows=[];
  for(const k of D.order){
   if(HIDE.has(k))continue;
@@ -409,32 +412,54 @@ function legend(counts){
 }
 $('leg').addEventListener('change',e=>{const j=+e.target.dataset.c;vis[j]=e.target.checked;apply()});
 
+let oplRows=[],oplTot=null,oSort={k:'e',d:-1};
+const OCOLS=[['nm','Kystvandopland'],['n','Punkter'],['e','Effekt (kg N)'],['a','Arealkrav (ha)'],['r','kg N/ha'],['sb','Effekt fordelt på klasse']];
+function oplTable(){
+ const q=$('oq').value.trim().toLowerCase();
+ const rows=oplRows.filter(o=>!q||(o.nm||'').toLowerCase().includes(q)||o.nr.includes(q)).map(o=>({...o,r:o.a?o.e/o.a:0}));
+ const k=oSort.k;rows.sort((a,b)=>k==='nm'?oSort.d*String(a.nm??'').localeCompare(String(b.nm??''),'da'):oSort.d*(a[k]-b[k]));
+ const mx=d3.max(oplRows,o=>o.e)||1;
+ $('stkLeg').innerHTML=CLASSES.map(c=>`<span><i style="background:var(${c.c})"></i>${esc(c.k)}</span>`).join('');
+ $('oplTable').innerHTML=`<thead><tr>${OCOLS.map(([c,l])=>c==='sb'?`<th>${l}</th>`:`<th><button data-k="${c}"${oSort.k===c?` aria-sort="${oSort.d>0?'ascending':'descending'}"`:''}>${l}${oSort.k===c?(oSort.d>0?' ▲':' ▼'):''}</button></th>`).join('')}</tr></thead><tbody>`+
+  rows.map(o=>`<tr data-n="${esc(o.nm??'')}"><td>${esc(o.nm??'Uden kystvandopland')}${o.nr?`<span class="nr">${esc(o.nr)}</span>`:''}</td><td>${fmt(o.n)}</td><td>${fmt(o.e)}</td><td>${fmt(o.a,1)}</td><td>${o.a?fmt(o.r):'—'}</td><td class="sb"><div class="sbar" title="${CLASSES.map((c,j)=>esc(c.k)+': '+fmt(o.ec[j])+' kg N').join('\n')}">${o.ec.map((v,j)=>`<div style="width:${100*v/mx}%;background:var(${CLASSES[j].c})"></div>`).join('')}</div></td></tr>`).join('')+
+  `</tbody><tfoot><tr><td>I alt (${fmt(oplRows.filter(o=>o.nm).length)} oplande)</td><td>${fmt(oplTot.n)}</td><td>${fmt(oplTot.e)}</td><td>${fmt(oplTot.a,1)}</td><td>${oplTot.a?fmt(oplTot.e/oplTot.a):'—'}</td><td></td></tr></tfoot>`;
+}
+$('oq').addEventListener('input',oplTable);
+$('oplTable').addEventListener('click',e=>{
+ const b=e.target.closest('button[data-k]');
+ if(b){const k=b.dataset.k;oSort=oSort.k===k?{k,d:-oSort.d}:{k,d:k==='nm'?1:-1};oplTable();return}
+ const tr=e.target.closest('tbody tr');if(!tr||!tr.dataset.n)return;
+ const j=opl.findIndex(f=>f.n===tr.dataset.n);if(j<0)return;
+ if(!$('opl').checked){$('opl').checked=true}
+ const b2=opl[j].b,k=Math.min(150,Math.max(1,Math.min((W-60)/((b2[2]-b2[0])*B0.s),(H-60)/((b2[3]-b2[1])*B0.s))));
+ const cx=(b2[0]+b2[2])/2,cy=(b2[1]+b2[3])/2;
+ closePop();
+ $('mapbox').scrollIntoView({behavior:'smooth',block:'start'});
+ S.transition().duration(600).call(zoom.transform,d3.zoomIdentity.translate(W/2-k*(cx*B0.s+B0.tx),H/2-k*(-cy*B0.s+B0.ty)).scale(k)).on('end',()=>selectOp(j,cx,cy));
+});
 function stats(){
  const n=[0,0,0,0],nAll=[0,0,0,0],eff=[0,0,0,0],ar=[0,0,0,0],nullK=[0];
- const afg=new Map(),typ=new Map();
- const A=D.data['Afgrødenavn 2026'],T=D.data['MVO-potentialekort 2026 (type)'];
  const E=D.data['Effekt MVO (kg N)'].n,R=D.data['Arealkrav MVO (ha)'].n,Kc=D.data[KL];
  for(let i=0;i<N;i++){
   if(!passesNoCls(i))continue;const c=CLS[i];nAll[c]++;
   if(!vis[c])continue;
   n[c]++;eff[c]+=E[i]||0;ar[c]+=R[i]||0;if(Kc.i[i]<0)nullK[0]++;
-  const a=A.i[i]<0?'(ingen)':A.d[A.i[i]];let m=afg.get(a);if(!m){m=[0,0,0,0];afg.set(a,m)}m[c]++;
-  const t=T.i[i]<0?'(ingen værdi)':T.d[T.i[i]];typ.set(t,(typ.get(t)||0)+1);
  }
  legend(nAll);
  const tot=n.reduce((a,b)=>a+b,0);
  const sE=eff.reduce((a,b)=>a+b,0),sA=ar.reduce((a,b)=>a+b,0);
- // class table
- $('clsTable').innerHTML=`<thead><tr><th>Klasse</th><th>Punkter</th><th>Effekt (kg N)</th><th>Areal (ha)</th><th>kg N/ha</th></tr></thead><tbody>`+
-  CLASSES.map((c,j)=>`<tr><td><i style="background:var(${c.c})"></i>${esc(c.k)}</td><td>${fmt(n[j])}</td><td>${fmt(eff[j])}</td><td>${fmt(ar[j],1)}</td><td>${ar[j]?fmt(eff[j]/ar[j]):'—'}</td></tr>`).join('')+
-  `</tbody><tfoot><tr><td>I alt</td><td>${fmt(tot)}</td><td>${fmt(sE)}</td><td>${fmt(sA,1)}</td><td>${sA?fmt(sE/sA):'—'}</td></tr></tfoot>`;
- // crops stacked
- $('stkLeg').innerHTML=CLASSES.map(c=>`<span><i style="background:var(${c.c})"></i>${esc(c.k)}</span>`).join('');
- const top=[...afg].map(([k,m])=>[k,m,m[0]+m[1]+m[2]+m[3]]).sort((a,b)=>b[2]-a[2]).slice(0,10);
- const mx=top.length?top[0][2]:1;
- $('afgBars').innerHTML=top.map(([k,m,s])=>`<div class="bar" title="${esc(k)}: ${CLASSES.map((c,j)=>esc(c.k)+' '+fmt(m[j])).join(', ')}"><span class="t">${esc(k)}</span><span class="track">${m.map((v,j)=>`<div style="width:${100*v/mx}%;background:var(${CLASSES[j].c})"></div>`).join('')}</span><span class="v">${fmt(s)}</span></div>`).join('')||'<p>Ingen data</p>';
- const ty=[...typ].sort((a,b)=>b[1]-a[1]);const mt=ty.length?ty[0][1]:1;
- $('typeBars').innerHTML=ty.map(([k,v])=>`<div class="bar wide"><span class="t">${esc(k)}</span><span class="track"><div style="width:${100*v/mt}%;background:var(--mute)"></div></span><span class="v">${fmt(v)}</span></div>`).join('')||'<p>Ingen data</p>';
+ // per kystvandopland
+ const O=new Map();
+ const ON=D.data['Kystvandopland (navn)'],ONr=D.data['Kystvandopland (nr.)'];
+ for(let i=0;i<N;i++){
+  if(!shown[i])continue;
+  const nm=ON.i[i]<0?null:ON.d[ON.i[i]];let o=O.get(nm);
+  if(!o){o={nm,nr:ONr.i[i]<0?'':ONr.d[ONr.i[i]],n:0,e:0,a:0,ec:[0,0,0,0]};O.set(nm,o)}
+  o.n++;o.e+=E[i]||0;o.a+=R[i]||0;o.ec[CLS[i]]+=E[i]||0;
+ }
+ oplRows=[...O.values()];
+ oplTot={n:tot,e:sE,a:sA};
+ oplTable();
 }
 
 ['fEff','fAfg','fType'].forEach(id=>$(id).addEventListener('change',e=>{
@@ -478,8 +503,7 @@ new MutationObserver(req).observe(document.documentElement,{attributes:true,attr
    f.b=b;oplAll.addPath(P);return P});
   base=bm;
   D=pts;land=ld;N=D.x.length;X=D.x;Y=D.y;
-  // column order for popup: original order with Fuld_id after Niveau_6
-  D.order=[];for(const a of D.attrs){D.order.push(a);if(a==='Niveau_6')D.order.push('Fuld_id')}
+  D.order=D.attrs;
   const Kc=D.data[KL];const map=Kc.d.map(s=>{const j=CLASSES.findIndex(c=>c.k===s);return j<0?3:j});
   CLS=new Uint8Array(N);for(let i=0;i<N;i++)CLS[i]=Kc.i[i]<0?3:map[Kc.i[i]];
   opts($('fEff'),'Effektkategori','Alle effektkategorier');
