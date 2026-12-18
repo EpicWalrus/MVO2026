@@ -100,7 +100,7 @@ button,select,input{font:inherit;color:inherit}
    <h2>Filtre</h2>
    <label class="lbl" for="fEff">Effektkategori</label>
    <select id="fEff"></select>
-   <label class="lbl" for="fAfg">Afgrødenavn 2026</label>
+   <label class="lbl" for="fAfg">Afgrøde</label>
    <select id="fAfg"></select>
    <label class="lbl" for="fType">MVO-potentialekort 2026 (type)</label>
    <select id="fType"></select>
@@ -133,14 +133,14 @@ button,select,input{font:inherit;color:inherit}
 <section class="wrap">
  <div class="opl" id="c-opland">
   <div class="oplhead">
-   <div><h2>Effekt og arealkrav pr. kystvandopland</h2>
-   <p>Samlet Effekt MVO (kg N) og Arealkrav MVO (ha) for de viste punkter. Følger klasser og filtre ovenfor. Klik på et opland for at se det på kortet.</p></div>
+   <div><h2>Effekt og arealstørrelse pr. kystvandopland</h2>
+   <p>Samlet Effekt MVO (kg N) og Arealstørrelse MVO (ha) for de viste punkter. Følger klasser og filtre ovenfor. Klik på et opland for at se det på kortet.</p></div>
    <input id="oq" type="search" placeholder="Søg opland" aria-label="Søg kystvandopland">
   </div>
   <div class="stk" id="stkLeg"></div>
   <div class="scroll"><table class="cls" id="oplTable"></table></div>
  </div>
- <p class="note">Kilde: Grønne_Kryds_2026_v1.gpkg (EPSG:25832). Baggrundskort: Danmarks landflade fra Kystvandoplande.gpkg, nabolande og søer fra Natural Earth 1:10m, stednavne fra GeoNames. Punkter uden klasse (NULL) vises sammen med «Ikke klassificeret».</p>
+ <p class="note">Kilde: Grønne_Kryds_2026_v2.gpkg (EPSG:25832). Baggrundskort: Danmarks landflade fra Kystvandoplande.gpkg, nabolande og søer fra Natural Earth 1:10m, stednavne fra GeoNames. Punkter uden klasse (NULL) vises sammen med «Ikke klassificeret».</p>
 </section>
 <style>
 .opl{padding:28px 0 20px}
@@ -166,7 +166,7 @@ button,select,input{font:inherit;color:inherit}
 <script src="d3.min.js"></script>
 <script>
 {
-const KL='MVO-potentialekort 2026 (klasse)';
+const KL='MVO-Potentialekort 2026 (klasse)';
 const HIDE=new Set(['Parent','Mark_id','Niveau_1','Niveau_2','Niveau_3','Niveau_4','Niveau_5','Niveau_6']);
 const CLASSES=[
  {k:'Egnet',c:'--egnet'},
@@ -221,15 +221,15 @@ const iy=py=>-((((py-tr.y)/tr.k)-B0.ty)/B0.s);
 function passes(i){
  if(!vis[CLS[i]])return false;
  if(fEff>=0&&D.data['Effektkategori'].i[i]!==fEff)return false;
- if(fAfg>=0&&D.data['Afgrødenavn 2026'].i[i]!==fAfg)return false;
- if(fType>=0&&D.data['MVO-potentialekort 2026 (type)'].i[i]!==fType)return false;
+ if(fAfg>=0&&D.data['Afgroede'].i[i]!==fAfg)return false;
+ if(fType>=0&&D.data['MVO-Potentialekort 2026 (type)'].i[i]!==fType)return false;
  return true;
 }
 // pass filter ignoring class visibility (for legend counts)
 function passesNoCls(i){
  if(fEff>=0&&D.data['Effektkategori'].i[i]!==fEff)return false;
- if(fAfg>=0&&D.data['Afgrødenavn 2026'].i[i]!==fAfg)return false;
- if(fType>=0&&D.data['MVO-potentialekort 2026 (type)'].i[i]!==fType)return false;
+ if(fAfg>=0&&D.data['Afgroede'].i[i]!==fAfg)return false;
+ if(fType>=0&&D.data['MVO-Potentialekort 2026 (type)'].i[i]!==fType)return false;
  return true;
 }
 
@@ -354,7 +354,7 @@ function select(i){
  sel=i;selOp=-1;anc=[X[i],Y[i]];$('popdot').style.border='0';
  const kraw=val(KL,i);const c=CLS[i];
  $('popdot').style.background=css(CLASSES[c].c);
- const cvr=val('CVR-nummer 2026',i);
+ const cvr=val('CVR',i);
  $('poptitle').textContent=(kraw??'Ikke klassificeret (ingen værdi)')+' · '+(cvr?'CVR '+cvr:'uden CVR-nummer');
  const rows=[];
  for(const k of D.order){
@@ -362,7 +362,7 @@ function select(i){
   let v=val(k,i);
   if(k===KL&&v==null)v='Ingen værdi (vises som Ikke klassificeret)';
   const isNum=typeof v==='number';
-  const out=v==null||v===''?'—':isNum&&!/(_id|^Id$|^fid$|Niveau|Parent|Afgrødekode)/.test(k)?fmt(v,2):String(v);
+  const out=v==null||v===''?'—':isNum&&!/(_id|^Id$|^fid$|Niveau|Parent|Afgkode|^CVR$)/.test(k)?fmt(v,2):String(v);
   rows.push(`<tr${k===KL?' class="hl"':''}><td>${esc(k)}</td><td>${esc(out)}</td></tr>`);
  }
  rows.push(`<tr><td>Koordinat (EPSG:25832)</td><td>${esc(X[i]+', '+Y[i])}</td></tr>`);
@@ -398,7 +398,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape')closePop()});
 // filters
 function opts(el,col,label){
  const c=D.data[col];const cnt=new Array(c.d.length).fill(0);for(const j of c.i)if(j>=0)cnt[j]++;
- const order=c.d.map((d,j)=>j).sort((a,b)=>col==='Afgrødenavn 2026'?cnt[b]-cnt[a]:c.d[a].localeCompare(c.d[b],'da'));
+ const order=c.d.map((d,j)=>j).sort((a,b)=>col==='Afgroede'?cnt[b]-cnt[a]:c.d[a].localeCompare(c.d[b],'da'));
  el.innerHTML=`<option value="-1">${label}</option>`+order.map(j=>`<option value="${j}">${esc(c.d[j])} (${fmt(cnt[j])})</option>`).join('');
 }
 function apply(){
@@ -413,7 +413,7 @@ function legend(counts){
 $('leg').addEventListener('change',e=>{const j=+e.target.dataset.c;vis[j]=e.target.checked;apply()});
 
 let oplRows=[],oplTot=null,oSort={k:'e',d:-1};
-const OCOLS=[['nm','Kystvandopland'],['n','Punkter'],['e','Effekt (kg N)'],['a','Arealkrav (ha)'],['r','kg N/ha'],['sb','Effekt fordelt på klasse']];
+const OCOLS=[['nm','Kystvandopland'],['n','Punkter'],['e','Effekt (kg N)'],['a','Arealstørrelse MVO (ha)'],['r','kg N/ha'],['sb','Effekt fordelt på klasse']];
 function oplTable(){
  const q=$('oq').value.trim().toLowerCase();
  const rows=oplRows.filter(o=>!q||(o.nm||'').toLowerCase().includes(q)||o.nr.includes(q)).map(o=>({...o,r:o.a?o.e/o.a:0}));
@@ -439,7 +439,7 @@ $('oplTable').addEventListener('click',e=>{
 });
 function stats(){
  const n=[0,0,0,0],nAll=[0,0,0,0],eff=[0,0,0,0],ar=[0,0,0,0],nullK=[0];
- const E=D.data['Effekt MVO (kg N)'].n,R=D.data['Arealkrav MVO (ha)'].n,Kc=D.data[KL];
+ const E=D.data['Effekt MVO (kg N)'].n,R=D.data['Arealstørrelse MVO (ha)'].n,Kc=D.data[KL];
  for(let i=0;i<N;i++){
   if(!passesNoCls(i))continue;const c=CLS[i];nAll[c]++;
   if(!vis[c])continue;
@@ -472,7 +472,7 @@ $('reset').onclick=()=>{fEff=fAfg=fType=-1;vis.fill(true);['fEff','fAfg','fType'
 let hl=[];
 $('find').addEventListener('submit',e=>{
  e.preventDefault();if(!D)return;const q=$('q').value.replace(/\s|-/g,'');if(!q)return;
- const C=D.data['CVR-nummer 2026'];const j=C.d.indexOf(q);
+ const C=D.data['CVR'];const j=C.d.indexOf(q);
  hl=[];if(j>=0)for(let i=0;i<N;i++)if(C.i[i]===j)hl.push(i);
  $('clr').hidden=!hl.length;
  if(!hl.length){$('findmsg').textContent=`Ingen punkter med CVR-nummer ${q}.`;req();return}
@@ -507,8 +507,8 @@ new MutationObserver(req).observe(document.documentElement,{attributes:true,attr
   const Kc=D.data[KL];const map=Kc.d.map(s=>{const j=CLASSES.findIndex(c=>c.k===s);return j<0?3:j});
   CLS=new Uint8Array(N);for(let i=0;i<N;i++)CLS[i]=Kc.i[i]<0?3:map[Kc.i[i]];
   opts($('fEff'),'Effektkategori','Alle effektkategorier');
-  opts($('fAfg'),'Afgrødenavn 2026','Alle afgrøder');
-  opts($('fType'),'MVO-potentialekort 2026 (type)','Alle typer');
+  opts($('fAfg'),'Afgroede','Alle afgrøder');
+  opts($('fType'),'MVO-Potentialekort 2026 (type)','Alle typer');
   $('load').remove();
   fit();apply();
  }catch(err){$('load').textContent='Kunne ikke hente data: '+err.message}
